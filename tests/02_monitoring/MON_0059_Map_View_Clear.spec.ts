@@ -20,14 +20,14 @@ test('MON_0059 Map View - Clear', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
 
-    await mapView.addJunction(520, 385);
+    await mapView.addJunction(967, 385);
 
-    await mapView.setDestination(520, 385);
+    await mapView.setDestination(967, 385);
 
     await mapView.clear();
 

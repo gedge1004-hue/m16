@@ -20,15 +20,15 @@ test('MON_0058 Map View - Set Destination', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
 
      // 클릭 후 동작 대기
     await page.waitForTimeout(2000);
 
-    await mapView.setDestination(520, 385);
+    await mapView.setDestination(967, 385);
 
     await common.deleteAllTasks();
 });

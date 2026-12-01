@@ -22,7 +22,7 @@ test('MON_0150 Event Log - Carrier Install', async ({ page }) => {
     await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
 
     try {
-        await mapView.installCarrier(73, 340);
+        await mapView.installCarrier(520, 340);
         await common.expectEventLog(/Carrier detected in Zone \d+ reason\[0\]/);
         await common.expectEventLog(/Read RFID in Zone \d+ reason\[0\]/);
     } finally {

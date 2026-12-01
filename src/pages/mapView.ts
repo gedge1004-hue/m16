@@ -18,44 +18,42 @@ export class MapView {
         // Canvas 요소 지정 및 로딩 완료 대기
         const mapCanvas = this.page.locator('.canvas-wrapper canvas');
         await mapCanvas.waitFor({ state: 'visible' });
-    
+
         // 렌더링 안정화를 위한 짧은 유예
         await this.page.waitForTimeout(1000);
-    
-        // ✨ 핵심 보완: 클래스 내부에서 testInfo를 안전하게 가로채기 위해 test.info() 표준 API 사용 (타입 에러 완벽 해결)
+
         const currentTestInfo = test.info();
-        const testFileFilepath = currentTestInfo.file; 
-        const testFileDir = path.dirname(testFileFilepath); 
-    
-        // 닫힌 상태를 기준으로 대조하기 위해 파일명 조립 (map-mini-map-close.png)
-        const snapshotPath = path.join(
-            testFileDir,        // 'tests/02_monitoring' 파일 위치
-            'snapshots',        // 'snapshots'
-            'MINI_MAP',         // 이미지에 보이는 'MINI_MAP' 폴더 직접 지정
-            'map-mini-map-close.png'
-        );
-    
+        const testFileDir = path.dirname(currentTestInfo.file);
+
+        // 기본(열린) 상태를 기준으로 대조할 스냅샷 경로 조립
+        const snapshotDir = path.join(testFileDir, 'snapshots', 'MINI_MAP');
+        const snapshotPath = path.join(snapshotDir, 'map-mini-map-open.png');
+
         // 현재 화면의 캔버스 실시간 캡처 버퍼 획득
         const currentScreenshot = await mapCanvas.screenshot();
-    
-        // 기준 닫힘 스냅샷 파일 로드 및 바이트 유격 대조
+
+        // 기준 이미지가 없으면 디렉토리 생성 후 현재 기본(열림) 화면을 기준 이미지로 저장
+        if (!fs.existsSync(snapshotPath)) {
+            fs.mkdirSync(snapshotDir, { recursive: true });
+            fs.writeFileSync(snapshotPath, currentScreenshot);
+            console.log(`📸 기준 스냅샷이 없어 새로 생성했습니다: ${snapshotPath}`);
+        }
+
+        // 기준 열림 스냅샷 파일 로드 및 바이트 유격 대조
         const baselineScreenshot = fs.readFileSync(snapshotPath);
-        
-        // 이미지 바이너리 용량의 차이를 계산 (1px 크기 왜곡 및 185픽셀 수준의 미세 오차 허용)
         const pixelByteDiff = Math.abs(baselineScreenshot.length - currentScreenshot.length);
-        
-        // 💡 판정 규칙: 바이트 차이가 800바이트 이내(약 200픽셀 이내 차이)라면 현재 미니맵이 '닫혀있는 상태'로 정의
-        const isCurrentlyClosed = pixelByteDiff < 800;
-        
-        console.log(`🔍 [미니맵 모니터링] 바이트 차이 유격: ${pixelByteDiff}Bytes -> 현재 상태: ${isCurrentlyClosed ? '닫힘' : '열림'}`);
-        
-        // 목표 상태(yn)와 현재 상태를 대조하여 정밀 클릭 제어
-        // 원치 않는 상태이거나 토글 처리가 필요한 경우 실행 플래그를 세웁니다.
+
+        // 바이트 차이가 800바이트 이내라면 기준 이미지(열림 상태)와 동일하므로 '열림'으로 판정
+        const isCurrentlyOpen = pixelByteDiff < 800;
+
+        console.log(`🔍 [미니맵 모니터링] 바이트 차이 유격: ${pixelByteDiff}Bytes -> 현재 상태: ${isCurrentlyOpen ? '열림' : '닫힘'}`);
+
+        // 목표 상태(yn)와 현재 상태(isCurrentlyOpen)를 대조하여 토글 필요 여부 판단
         let needToToggle = false;
-        if (yn.toUpperCase() === 'Y' && isCurrentlyClosed) {
+        if (yn.toUpperCase() === 'Y' && !isCurrentlyOpen) {
             console.log('🔄 목표 상태: [열기(Y)]이나 현재 [닫힘] 상태이므로 클릭을 트리거합니다.');
             needToToggle = true;
-        } else if (yn.toUpperCase() === 'N' && !isCurrentlyClosed) {
+        } else if (yn.toUpperCase() === 'N' && isCurrentlyOpen) {
             console.log('🔄 목표 상태: [닫기(N)]이나 현재 [열림] 상태이므로 클릭을 트리거합니다.');
             needToToggle = true;
         }
@@ -63,25 +61,22 @@ export class MapView {
         // 조건 일치 시 우측 하단 정밀 마우스 클릭 동작 수행
         if (needToToggle) {
             const box = await mapCanvas.boundingBox();
-    
+
             if (box) {
-                // 우측 최하단 좌표 계산 (안쪽으로 15px 유예 부여)
                 const clickX = box.x + box.width - 15;
                 const clickY = box.y + box.height - 15;
-    
+
                 console.log(`🎯 캔버스 우측 하단 좌표 조준 성공 -> X: ${clickX}, Y: ${clickY}`);
-    
-                // 타겟 위치 마우스 클릭 실행
+
                 await this.page.mouse.click(clickX, clickY);
                 console.log('✅ 캔버스 내부 우측 최하단 영역을 클릭하여 미니맵 상태를 전환했습니다.');
-                
-                // 애니메이션 연출 시간을 감안하여 최종 대기
+
                 await this.page.waitForTimeout(1500);
             } else {
                 console.error('❌ 캔버스 영역의 크기를 측정하지 못했습니다.');
             }
         } else {
-            console.log(`✅ 미니맵이 이미 사용자가 요구한 원하는 상태([${yn.toUpperCase()}])로 세팅되어 있어 클릭을 스킵합니다.`);
+            console.log(`✅ 미니맵이 이미 원하는 상태([${yn.toUpperCase()}])로 세팅되어 있어 클릭을 스킵합니다.`);
         }
     }
 
@@ -253,7 +248,7 @@ export class MapView {
     }
 
     async clear() {
-        const x = 73;
+        const x = 520;
         const y = 340;
 
         // Canvas 요소 지정 및 대기
@@ -276,7 +271,7 @@ export class MapView {
         await popoverBox.waitFor({ state: 'hidden', timeout: 3000 });
         await this.page.waitForTimeout(1000); // 캔버스 그래픽 및 데이터 반영 유예 시간
 
-        // 상태 재확인을 위해 동일한 좌표(73, 340)에 다시 우클릭
+        // 상태 재확인을 위해 동일한 좌표(520, 340)에 다시 우클릭
         await this.page.mouse.click(x, y, { button: 'right' });
         await popoverBox.waitFor({ state: 'visible', timeout: 3000 });
 
@@ -292,6 +287,19 @@ export class MapView {
 
         // 검증 완료 후 다음 테스트에 방해되지 않도록 여백을 클릭해 팝업을 닫아줌
         await this.page.mouse.click(10, 10);
+    }
+
+    async searchZone(zoneID: string) {
+        // Canvas 요소 지정 및 대기
+        const mapCanvas = this.page.locator('.canvas-wrapper canvas');
+        await mapCanvas.waitFor({ state: 'visible' });
+        
+        // 동적 id 대신 type="number" 속성으로 검색 입력창 지정
+        const searchInput = this.page.locator('input.el-input__inner[type="number"]').first();
+
+        await searchInput.click();
+        await searchInput.fill(zoneID);
+        await searchInput.press('Enter');
     }
 
 }

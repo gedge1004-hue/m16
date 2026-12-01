@@ -20,15 +20,15 @@ test('MON_0057 Map View - Add Junction', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
 
     // 클릭 후 동작 대기
     await page.waitForTimeout(2000);
 
-    await mapView.addJunction(520, 385);
+    await mapView.addJunction(967, 385);
 
     await common.deleteAllTasks();
 });

@@ -26,17 +26,17 @@ test('MON_0070 Transfer Control - Abort', async ({ page }) => {
     
     await common.deleteAllTasks();
     
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
 
     const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
     const taskRow = taskRows.first();
     const taskState = taskRow.locator('.el-table-v2__cell-text').nth(6);
     await expect(taskState).toHaveText('READY');
 
-    await mapView.addJunction(520, 385);
+    await mapView.addJunction(967, 385);
 
     // Chage Destination 버튼 클릭 후 팝업에서 OK 버튼 클릭
     await transferControl.changeDestination('Y');

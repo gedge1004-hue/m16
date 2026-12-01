@@ -16,8 +16,8 @@ test('MON_0073 Transfer Control - Transfer Information Values', async ({ page })
     await menuPage.navigateTo('monitoring');
 
     await common.deleteAllTasks();
-    await mapView.installCarrier(73, 340);
-    await page.mouse.click(73, 340, { button: 'left' });
+    await mapView.installCarrier(520, 340);
+    await page.mouse.click(520, 340, { button: 'left' });
     await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
 
     const transferPanel = page.getByRole('tabpanel', { name: 'Transfer Control' }).first();
@@ -36,7 +36,7 @@ test('MON_0073 Transfer Control - Transfer Information Values', async ({ page })
         return (await rowCells.nth(index).innerText()).trim();
     };
 
-    await page.mouse.move(73, 340);
+    await page.mouse.move(520, 340);
     await page.waitForTimeout(1000);
 
     const taskId = await getValue('Task ID');

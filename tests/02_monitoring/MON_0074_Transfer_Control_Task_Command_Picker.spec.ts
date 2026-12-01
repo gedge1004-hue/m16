@@ -19,8 +19,8 @@ test('MON_0074 Transfer Control - Task Command Picker', async ({ page }) => {
     const taskListRows = page.getByRole('table').last().locator('.el-table-v2__row.task-info-table__row');
     await common.deleteAllTasks();
     await expect(taskListRows).toHaveCount(0, { timeout: 30000 });
-    await mapView.installCarrier(73, 340);
-    await page.mouse.click(73, 340, { button: 'left' });
+    await mapView.installCarrier(520, 340);
+    await page.mouse.click(520, 340, { button: 'left' });
 
     const taskRow = taskRows.first();
     const taskState = taskRow.locator('.el-table-v2__cell-text').nth(6);

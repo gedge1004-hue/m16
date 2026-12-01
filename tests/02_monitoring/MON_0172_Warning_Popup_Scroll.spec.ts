@@ -22,12 +22,12 @@ test('MON_0172 Warning Popup - Scroll', async ({ page }) => {
 
     try {
         const carrierLocations = [
-            { x: 73, y: 340 },
-            { x: 160, y: 340 },
-            { x: 247, y: 340 },
-            { x: 334, y: 340 },
-            { x: 421, y: 340 },
-            { x: 508, y: 340 },
+            { x: 520, y: 340 },
+            { x: 607, y: 340 },
+            { x: 694, y: 340 },
+            { x: 781, y: 340 },
+            { x: 868, y: 340 },
+            { x: 955, y: 340 },
         ];
 
         for (let index = 0; index < carrierLocations.length; index++) {

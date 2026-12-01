@@ -20,9 +20,9 @@ test('MON_0092 Single Axis Control - Reset Releases Reserved Zone', async ({ pag
     await menuPage.navigateTo('monitoring');
     await common.deleteAllTasks();
 
-    await mapView.installCarrier(73, 340);
-    await page.mouse.click(73, 340, { button: 'left' });
-    await page.mouse.click(520, 385, { button: 'left' });
+    await mapView.installCarrier(520, 340);
+    await page.mouse.click(520, 340, { button: 'left' });
+    await page.mouse.click(967, 385, { button: 'left' });
     await transferControl.forceReserve('Y');
 
     const reservedTask = page.getByText(/^Reserved Task:/);

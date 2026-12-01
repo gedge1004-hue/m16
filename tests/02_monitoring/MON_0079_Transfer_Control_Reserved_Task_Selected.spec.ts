@@ -17,14 +17,16 @@ test('MON_0079 Transfer Control - Reserved Task With Selection', async ({ page }
     await loginPage.login('tester', 'tester');
     await menuPage.navigateTo('monitoring');
 
+    await common.popupClose();
+    
     const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
     await common.deleteAllTasks();
-    await mapView.installCarrier(73, 340);
-    await page.mouse.click(73, 340, { button: 'left' });
+    await mapView.installCarrier(520, 340);
+    await page.mouse.click(520, 340, { button: 'left' });
 
     const taskRow = taskRows.first();
     await expect(taskRow).toBeVisible();
-    await mapView.addJunction(520, 385);
+    await mapView.addJunction(967, 385);
     await transferControl.changeDestination('Y');
     await expect(taskRow.locator('.el-table-v2__cell-text').nth(6)).toHaveText('TRANSFERRING');
 

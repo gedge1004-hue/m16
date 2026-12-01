@@ -25,9 +25,9 @@ test('MON_0085 Single Axis Control - Zone State After Alarm', async ({ page }) =
     await singleAxisControl.reset('Y');
     await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
 
-    await mapView.installCarrier(73, 340);
-    await page.mouse.click(73, 340, { button: 'left' });
-    const junctionId = await mapView.addJunction(520, 385);
+    await mapView.installCarrier(520, 340);
+    await page.mouse.click(520, 340, { button: 'left' });
+    const junctionId = await mapView.addJunction(967, 385);
     await transferControl.reverseChangeDestination('Y');
 
     await page.getByRole('tab', { name: 'Single Axis Control', exact: true }).click();

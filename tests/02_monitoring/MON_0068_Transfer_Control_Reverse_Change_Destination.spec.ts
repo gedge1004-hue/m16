@@ -22,20 +22,22 @@ test('MON_0068 Transfer Control - Reverse Change Destination', async ({ page }) 
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
+    await common.popupClose();
+
     await mapView.miniMapOnOff('N');
     
     await common.deleteAllTasks();
     
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
 
     // Task State 기존 확인
     const taskState = page.locator('.el-table-v2__cell-text').nth(6);
     await expect(taskState).toHaveText('READY');
 
-    await mapView.addJunction(520, 385);
+    await mapView.addJunction(967, 385);
 
     // Chage Destination 버튼 클릭 후 팝업에서 OK 버튼 클릭
     await transferControl.changeDestination('Y');
@@ -50,7 +52,7 @@ test('MON_0068 Transfer Control - Reverse Change Destination', async ({ page }) 
     // 해당 지도 Canvas 영역만 정확하게 스크린샷 촬영
     await expect(mapCanvas).toHaveScreenshot('before_reverse.png');
 
-    await mapView.addJunction(73, 340);
+    await mapView.addJunction(520, 340);
 
     // Reverse Change Destination 버튼 클릭 후 팝업에서 OK 버튼 클릭
     await transferControl.reverseChangeDestination('Y');

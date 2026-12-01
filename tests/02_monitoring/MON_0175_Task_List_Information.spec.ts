@@ -30,11 +30,11 @@ test('MON_0175 Task List - Information', async ({ page }) => {
     }
 
     try {
-        await mapView.installCarrier(73, 340);
+        await mapView.installCarrier(520, 340);
         await common.popupClose();
-        await mapView.installCarrier(160, 340, false);
+        await mapView.installCarrier(607, 340, false);
         await common.popupClose();
-        await mapView.installCarrier(247, 340, false);
+        await mapView.installCarrier(694, 340, false);
         await common.popupClose();
 
         const columnNames = (await taskList.getByRole('columnheader').allInnerTexts())

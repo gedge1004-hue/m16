@@ -108,50 +108,46 @@ export class Equipment {
     /**
      * Equipment state
      */
-    async equipState(equipParam: string, equipValue: string, option: string) {
-        // equipment info
-        const equipValueLocator = this.page.locator('.value-box');
+    async equipState(equipParam: 'model' | 'name' | 'timeout', equipValue: string, option: 'ok' | 'cancel' | 'none') {
+        const labelMap: Record<string, string> = {
+            model: 'Equipment Model',
+            name: 'Equipment Name',
+            timeout: 'Transfer Timeout',
+        };
 
-        // 입력할 파라미터 클릭
-        if (equipParam == "model") {   
-            await equipValueLocator.first().click();
-        } else if (equipParam == "name") {
-            await equipValueLocator.nth(1).click();
-        } else if (equipParam == "timeout") {
-            await equipValueLocator.nth(2).click();
-        } else {
-            // ❌ 실패 처리 후 즉시 함수를 종료하도록 return 추가
-            test.fail(true, `유효하지 않은 equipParam이 입력되었습니다: '${equipParam}'. ('model' 또는 'name' 또는 'timeout' 만 가능)`);
-            return;
+        const targetLabel = labelMap[equipParam];
+        if (!targetLabel) {
+            throw new Error(`유효하지 않은 equipParam입니다: '${equipParam}'. ('model', 'name', 'timeout'만 가능)`);
         }
 
-        // 값 입력
-        if (equipValue == "none" || equipValue == "") {
+        // 1. 해당 파라미터 행의 .value-box 클릭
+        const targetRow = this.page
+            .locator('.equipment-value .value-row')
+            .filter({ has: this.page.locator('.value-label', { hasText: targetLabel }) });
 
-        } else {
-            // 값 입력
-            const inputField = this.page.locator('.el-input__inner').nth(4);
-            await inputField.click();
+        await targetRow.locator('.value-box').click();
+
+        // 2. 열린 다이얼로그(제목이 targetLabel인 모달) 지정
+        const dialog = this.page.getByRole('dialog', { name: targetLabel });
+
+        // 3. 값 입력 (다이얼로그 내부의 라벨과 연결된 input 탐색)
+        if (equipValue !== 'none' && equipValue !== '') {
+            const inputField = dialog.getByLabel(targetLabel);
             await inputField.fill(equipValue);
         }
-        
-        // 버튼 클릭
-        if (option == "ok") {
-            // command 팝업 OK 클릭
-            await this.page.getByRole('button', { name: 'OK', exact: true }).click();
-        } else if (option == "cancel") {
-            // command 팝업 Cancel 클릭
-            await this.page.getByRole('button', { name: 'Cancel', exact: true }).click();
-        } else if (option == "none") {
+
+        // 4. 다이얼로그 내부 버튼 클릭
+        if (option === 'ok') {
+            await dialog.getByRole('button', { name: 'OK', exact: true }).click();
+        } else if (option === 'cancel') {
+            await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+        } else if (option === 'none') {
             // 아무것도 클릭하지 않고 팝업 유지
         } else {
-            // ❌ 실패 처리 후 즉시 함수를 종료하도록 return 추가
-            test.fail(true, `유효하지 않은 option이 입력되었습니다: '${option}'. ('ok', 'cancel', 'none' 만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 option입니다: '${option}'. ('ok', 'cancel', 'none'만 가능)`);
         }
-
     }
-
+    
     /**
      * Service state 확인
      */

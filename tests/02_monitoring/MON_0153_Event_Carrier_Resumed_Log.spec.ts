@@ -22,9 +22,9 @@ test('MON_0153 Event Log - Carrier Resumed', async ({ page }) => {
     await page.getByRole('tab', { name: 'Single Axis Control', exact: true }).click();
     await singleAxisControl.selectZone('Zone_2012002 LD');
     await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
     await common.popupClose();
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
 
     const taskRow = page.locator('.el-table-v2__row.task-info-table__row').first();
     const taskState = taskRow.locator('.el-table-v2__cell-text').nth(6);
@@ -32,7 +32,7 @@ test('MON_0153 Event Log - Carrier Resumed', async ({ page }) => {
 
     try {
         await expect(taskState).toHaveText('READY');
-        await mapView.addJunction(520, 385);
+        await mapView.addJunction(967, 385);
         await transferControl.changeDestination('Y');
         await expect(taskState).toHaveText('TRANSFERRING');
 

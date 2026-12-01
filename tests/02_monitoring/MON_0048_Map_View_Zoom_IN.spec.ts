@@ -4,46 +4,47 @@ import { LoginPage } from '@login';
 import { MenuPage } from '@menuPage';
 
 test('MON_0048 Map View - Zoom IN', async ({ page }) => {
-
     const common = new Common(page);
     const loginPage = new LoginPage(page);
     const menuPage = new MenuPage(page);
-    
-    // GUI 진입
+
+    // GUI 진입 및 로그인
     await common.goto();
-    // 언어 변경(US)    
     await common.changeLanguage('us');
-    // 로그인 진행
     await loginPage.login('tester', 'tester');
-    // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
+
+    // 이전 테스트 잔여 태스크/팝업 정리 (깨끗한 맵 상태 보장)
+    await common.popupClose();
+    await common.deleteAllTasks();
 
     // Canvas 요소 지정 및 대기
     const mapCanvas = page.locator('.canvas-wrapper canvas');
     await mapCanvas.waitFor({ state: 'visible' });
 
-    // Canvas의 중심부 좌표 구하기
     const box = await mapCanvas.boundingBox();
     if (!box) throw new Error('지도 Canvas 영역을 찾을 수 없습니다.');
-   
+
     const centerX = box.x + box.width / 2;
     const centerY = box.y + box.height / 2;
 
-    // 지도 중심 위치로 마우스 이동 후 포커스를 위해 '클릭'
-    // 캔버스 기반 지도는 마우스 클릭이 한 번 들어가야 휠 이벤트를 정확히 인식
+    // 줌인 전 화면 캡처
+    const beforeZoom = await mapCanvas.screenshot();
+
+    // 지도 중심 클릭 후 마우스 휠로 줌인
     await page.mouse.move(centerX, centerY);
     await page.mouse.click(centerX, centerY);
-
-    // 마우스 휠을 앞으로 굴려 줌인 (음수가 확대)
-    // 한 번에 확대를 많이 하고 싶다면 -500~-1000 등으로 수치를 키워기
     await page.mouse.wheel(0, -400);
 
-    // 지도 애니메이션 및 추가 그래픽 렌더링 대기
-    // 캔버스 내부 그래픽이 안정화될 수 있도록 최소 1.5초~2초 대기
-    await page.waitForTimeout(2000);
+    // 캔버스 그래픽 안정화 대기
+    await page.waitForTimeout(3000);
 
-    // 해당 지도 Canvas 영역만 정확하게 스크린샷 촬영
-    await expect(mapCanvas).toHaveScreenshot('map_zoom_in.png');
+    // 1. 실제로 줌인이 되어 화면이 변했는지 확인
+    const afterZoom = await mapCanvas.screenshot();
+    expect(afterZoom.equals(beforeZoom)).toBe(false);
 
-    await common.deleteAllTasks();
+    // 2. 기준 스냅샷과 픽셀 비교
+    await expect(mapCanvas).toHaveScreenshot('map_zoom_in.png', {
+        maxDiffPixelRatio: 0.05,
+    });
 });

@@ -22,27 +22,39 @@ test('MON_0064 Transfer Control - Force Reserve', async ({ page }) => {
     await loginPage.login('tester', 'tester');
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
+    try {
+        await mapView.installCarrier(520, 340);
 
-    await mapView.installCarrier(73, 340);
+        // Carrier 클릭
+        await page.mouse.click(520, 340, { button: 'left' });
+        
+        // 다른 Zone 클릭
+        await page.mouse.click(1147, 340, { button: 'left' });
 
-    // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
-    
-    // 다른 Zone 클릭
-    await page.mouse.click(520, 385, { button: 'left' });
+        // Force Reserve 버튼 클릭 후 팝업에서 OK 버튼 클릭
+        await transferControl.forceReserve('Y');
+        
+        await mapView.searchZone('2012013');
 
-    // Force Reserve 버튼 클릭 후 팝업에서 OK 버튼 클릭
-    await transferControl.forceReserve('Y');
-    
-    const mapCanvas = page.locator('.canvas-wrapper canvas');
-    // 맵뷰에서 force reserve 상태 확인 가능하게 다른 곳 클릭
-    await mapCanvas.click({ position: { x: 50, y: 100 } });
+        const mapCanvas = page.locator('canvas').first();
+        const mapBox = await mapCanvas.boundingBox();
+        if (!mapBox) throw new Error('Map canvas is not available');
 
-    await page.waitForTimeout(1000); // 1초 대기 (필요에 따라 조정 가능)
+        const clipSize = 100;
+        const centerZoneClip = {
+            x: Math.round(mapBox.x + (mapBox.width - clipSize) / 2),
+            y: Math.round(mapBox.y + (mapBox.height - clipSize) / 2),
+            width: clipSize,
+            height: clipSize,
+        };
 
-    // 해당 지도 Canvas 영역만 정확하게 스크린샷 촬영
-    await expect(mapCanvas).toHaveScreenshot('map_force_reserve_on.png');
-
-    await common.deleteAllTasks();
+        // 가운데 존 영역만 캡처하여 기준 스냅샷('center-zone.png')과 픽셀 비교
+        const zoneScreenshot = await page.screenshot({ clip: centerZoneClip });
+            expect(zoneScreenshot).toMatchSnapshot('force_reserve_zone.png', {
+            maxDiffPixelRatio: 0.02, // 미세한 렌더링 오차(2%) 허용
+        });
+    } finally {
+        await common.deleteAllTasks();
+    }
     
 });

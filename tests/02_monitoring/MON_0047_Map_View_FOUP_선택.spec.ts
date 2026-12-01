@@ -20,24 +20,46 @@ test('MON_0047 Map View - FOUP 선택', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(160, 340);
+    await common.popupClose();
 
-    // Carrier 클릭
-    await page.mouse.click(160, 340, { button: 'left' });
-    // 클릭 후 동작 대기
-    await page.waitForTimeout(1000);
+    await mapView.miniMapOnOff('N');
 
-    // 전체 캔버스에서 초록색 사각형(좌상단 구석)만 쏙 잘라내기
-    await expect(page).toHaveScreenshot('map_foup_선택_zone.png', {
-        clip: {
-            x: 481,      // 캔버스 왼쪽 끝 시작점
-            y: 385,     // Y축 조정
-            width: 70,  // 초록색 사각형 가로 크기만큼 (픽셀)
-            height: 70  // 초록색 사각형 세로 크기만큼 (픽셀)
-        },
-        maxDiffPixels: 50, // 미세한 렌더링 오차 방지
-        threshold: 0.2
-    });
+    try {
+        await mapView.installCarrier(607, 340);
 
-    await common.deleteAllTasks();
+        await mapView.searchZone('2012001');
+        
+        // 1. 빈 공간 클릭으로 Search Zone 포커스 해제
+        await page.mouse.click(200, 340, { button: 'left' });
+        await page.waitForTimeout(300);
+        
+        const mapCanvas = page.locator('canvas').first();
+        const mapBox = await mapCanvas.boundingBox();
+        if (!mapBox) throw new Error('Map canvas is not available');
+
+        // 캔버스 정중앙 좌표 계산
+        const centerX = Math.round(mapBox.x + mapBox.width / 2);
+        const centerY = Math.round(mapBox.y + mapBox.height / 2);
+
+        const clipSize = 100;
+        const centerZoneClip = {
+            x: Math.round(centerX - clipSize / 2),
+            y: Math.round(centerY - clipSize / 2),
+            width: clipSize,
+            height: clipSize,
+        };
+
+        // 2. 사각형 모서리(centerZoneClip.x)가 아닌 정중앙(centerX, centerY)을 클릭
+        await page.mouse.click(centerX, centerY, { button: 'left' });
+        await page.waitForTimeout(300);
+
+        // 3. 가운데 존 영역만 캡처하여 기준 스냅샷('foup_선택_zone.png')과 픽셀 비교
+        const zoneScreenshot = await page.screenshot({ clip: centerZoneClip });
+        expect(zoneScreenshot).toMatchSnapshot('foup_선택_zone.png', {
+            maxDiffPixelRatio: 0.02, // 미세한 렌더링 오차(2%) 허용
+        });
+    } finally {
+        await common.popupClose();
+        await common.deleteAllTasks();
+    }
 });

@@ -20,18 +20,37 @@ test('MON_0046 Map View - FOUP 미선택', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(73, 340);
+    await common.popupClose();
 
-    // 전체 캔버스에서 초록색 사각형(좌상단 구석)만 쏙 잘라내기
-    await expect(page).toHaveScreenshot('map_foup_미선택_zone.png', {
-        clip: {
-            x: 70,      // 캔버스 왼쪽 끝 시작점
-            y: 320,     // 상단 카메라 아이콘 아래부터 시작하도록 Y축 조정
-            width: 70,  // 초록색 사각형 가로 크기만큼 (픽셀)
-            height: 70  // 초록색 사각형 세로 크기만큼 (픽셀)
-        },
-        maxDiffPixels: 50 // 미세한 렌더링 오차 방지
-    });
+    await mapView.miniMapOnOff('N');
 
-    await common.deleteAllTasks();
+    try {
+        await mapView.installCarrier(520, 340);
+
+        await mapView.searchZone('2012011');
+        
+        await page.mouse.click(200, 340, { button: 'left' });
+        
+        const mapCanvas = page.locator('canvas').first();
+        const mapBox = await mapCanvas.boundingBox();
+        if (!mapBox) throw new Error('Map canvas is not available');
+
+        const clipSize = 100;
+        const centerZoneClip = {
+            x: Math.round(mapBox.x + (mapBox.width - clipSize) / 2),
+            y: Math.round(mapBox.y + (mapBox.height - clipSize) / 2),
+            width: clipSize,
+            height: clipSize,
+        };
+
+        // 가운데 존 영역만 캡처하여 기준 스냅샷('center-zone.png')과 픽셀 비교
+        const zoneScreenshot = await page.screenshot({ clip: centerZoneClip });
+            expect(zoneScreenshot).toMatchSnapshot('foup_미선택_zone.png', {
+            maxDiffPixelRatio: 0.02, // 미세한 렌더링 오차(2%) 허용
+        });
+    } finally {
+        await common.popupClose();
+        await common.deleteAllTasks();
+    }
+    
 });

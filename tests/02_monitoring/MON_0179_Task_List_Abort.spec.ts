@@ -26,15 +26,15 @@ test('MON_0179 Task List - Abort Paused Transfer', async ({ page }) => {
     await common.alarmAllClear();
 
     try {
-        await mapView.installCarrier(73, 340);
-        await page.mouse.click(73, 340, { button: 'left' });
+        await mapView.installCarrier(520, 340);
+        await page.mouse.click(520, 340, { button: 'left' });
 
         await expect(taskRows).toHaveCount(1);
         const taskRow = taskRows.first();
         const taskState = taskRow.locator('.el-table-v2__cell-text').nth(6);
         await expect(taskState).toHaveText('READY');
 
-        await mapView.addJunction(520, 385);
+        await mapView.addJunction(967, 385);
         await transferControl.changeDestination('Y');
         await expect(taskState).toHaveText('TRANSFERRING');
 

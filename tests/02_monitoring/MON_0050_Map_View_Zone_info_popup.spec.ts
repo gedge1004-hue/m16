@@ -26,7 +26,7 @@ test('MON_0050 Map View - Zone Info Popup', async ({ page }) => {
     await mapCanvas.waitFor({ state: 'visible' });
 
     // 마우스 이동 후 zone info popup 확인
-    await page.mouse.move(311, 330);
+    await page.mouse.move(758, 330);
     
     await page.waitForTimeout(2000);
     

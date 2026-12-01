@@ -26,10 +26,10 @@ test('MON_0171 Warning Popup - Detail', async ({ page }) => {
     await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
 
     try {
-        await mapView.installCarrier(73, 340);
+        await mapView.installCarrier(520, 340);
         await common.popupClose();
-        await page.mouse.click(73, 340, { button: 'left' });
-        await mapView.addJunction(520, 385);
+        await page.mouse.click(520, 340, { button: 'left' });
+        await mapView.addJunction(967, 385);
         await transferControl.reverseChangeDestination('Y');
 
         const warningHeader = page.locator('header.el-dialog__header', { hasText: 'Warning' });

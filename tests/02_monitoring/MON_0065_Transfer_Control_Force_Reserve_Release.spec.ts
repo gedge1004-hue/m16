@@ -24,13 +24,13 @@ test('MON_0065 Transfer Control - Force Reserve Release', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // Carrier 클릭
-    await page.mouse.click(73, 340, { button: 'left' });
+    await page.mouse.click(520, 340, { button: 'left' });
     
     // 다른 Zone 클릭
-    await page.mouse.click(520, 385, { button: 'left' });
+    await page.mouse.click(967, 385, { button: 'left' });
 
     // Force Reserve 버튼 클릭 후 팝업에서 OK 버튼 클릭
     await transferControl.forceReserve('Y');

@@ -30,9 +30,9 @@ test('MON_0176 Task List - Command Picker', async ({ page }) => {
     }
 
     try {
-        await mapView.installCarrier(73, 340);
+        await mapView.installCarrier(520, 340);
         await common.popupClose();
-        await page.mouse.click(73, 340, { button: 'left' });
+        await page.mouse.click(520, 340, { button: 'left' });
 
         await expect(taskRows).toHaveCount(1);
         const taskRow = taskRows.first();

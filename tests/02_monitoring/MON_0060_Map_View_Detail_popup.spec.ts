@@ -22,10 +22,10 @@ test('MON_0060 Map View - Detail popup', async ({ page }) => {
 
     await common.deleteAllTasks();
 
-    await mapView.installCarrier(73, 340);
+    await mapView.installCarrier(520, 340);
 
     // Carrier 클릭
-    await page.mouse.dblclick(73, 340);
+    await page.mouse.dblclick(520, 340);
 
     await page.waitForTimeout(4000); // 클릭 후 동작 대기
 
@@ -54,7 +54,7 @@ test('MON_0060 Map View - Detail popup', async ({ page }) => {
     await page.waitForTimeout(1000); // 클릭 후 동작 대기
 
     // Carrier 클릭
-    await page.mouse.dblclick(200, 340);
+    await page.mouse.dblclick(647, 340);
 
     await page.waitForTimeout(4000); // 클릭 후 동작 대기
 
