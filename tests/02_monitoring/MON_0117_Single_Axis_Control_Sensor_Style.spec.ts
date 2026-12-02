@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+    abortAllCarriers,
     abortCarrier,
     expectSensorStatus,
     installCarrierForSensor,
@@ -24,9 +25,6 @@ test('MON_0117 Single Axis Control - Sensor Status Color and Text', async ({ pag
 
         expect(onColor).not.toBe(offColor);
     } finally {
-        const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
-        while (await taskRows.count()) {
-            await abortCarrier(page);
-        }
+        await abortAllCarriers(page);
     }
 });

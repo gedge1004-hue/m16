@@ -2,12 +2,14 @@ import { test, expect } from '@playwright/test';
 import { Common } from '@common';
 import { LoginPage } from '@login';
 import { MenuPage } from '@menuPage';
+import { MapView } from '@mapView';
 
 test('MON_0050 Map View - Zone Info Popup', async ({ page }) => {
 
     const common = new Common(page);
     const loginPage = new LoginPage(page);
     const menuPage = new MenuPage(page);
+    const mapView = new MapView(page);
     
     //마우스 트래커
     // await common.initializeMouseTracker();
@@ -25,8 +27,8 @@ test('MON_0050 Map View - Zone Info Popup', async ({ page }) => {
     const mapCanvas = page.locator('.canvas-wrapper canvas');
     await mapCanvas.waitFor({ state: 'visible' });
 
-    // 마우스 이동 후 zone info popup 확인
-    await page.mouse.move(758, 330);
+    // Hover a searched Zone to show its information popup.
+    await mapView.hoverZone('2012014');
     
     await page.waitForTimeout(2000);
     

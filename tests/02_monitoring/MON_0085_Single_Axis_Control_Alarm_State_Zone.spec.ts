@@ -25,18 +25,36 @@ test('MON_0085 Single Axis Control - Zone State After Alarm', async ({ page }) =
     await singleAxisControl.reset('Y');
     await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
 
-    await mapView.installCarrier(520, 340);
-    await page.mouse.click(520, 340, { button: 'left' });
-    const junctionId = await mapView.addJunction(967, 385);
-    await transferControl.reverseChangeDestination('Y');
+    try {
+        // 알람은 FOUP 이 있는 Zone 에서 발생한다(사양). 기존 시나리오의 2012011(MI141 포트)은
+        // Single Axis 선택 목록에 없으므로, LD Zone 인 2012012 에 FOUP 을 설치해 그 Zone 에서 알람을 발생시킨다.
+        const foupZone = '2012012';
+        await mapView.installCarrierInZone(foupZone);
+        await mapView.clickZone(foupZone);
+        await mapView.addJunctionInZone('2012016');
+        await transferControl.reverseChangeDestination('Y');
 
-    await page.getByRole('tab', { name: 'Single Axis Control', exact: true }).click();
-    await singleAxisControl.selectZone(`Zone_${junctionId} LD`);
+        // 발생한 알람의 Location 이 FOUP Zone 인지 Alarm 탭에서 확인
+        await common.popupClose();
+        await page.getByRole('tab', { name: 'Alarm', exact: true }).click();
+        const alarmPane = page.locator('.el-tabs')
+            .filter({ has: page.getByRole('tab', { name: 'Alarm', exact: true }) })
+            .locator('[role="tabpanel"]:not([aria-hidden="true"])');
+        const alarmRow = alarmPane.locator('.el-table__body tbody tr.el-table__row').first();
+        await expect(alarmRow, '알람이 FOUP 이 있는 Zone 에서 발생해야 함').toContainText(foupZone, { timeout: 15000 });
 
-    const singleAxisTab = page.getByRole('tabpanel', { name: 'Single Axis Control' });
-    await expect(singleAxisTab.getByText('ALARM', { exact: true })).toBeVisible();
+        await page.getByRole('tab', { name: 'Single Axis Control', exact: true }).click();
+        await singleAxisControl.selectZone(`Zone_${foupZone} LD`);
 
-    await singleAxisControl.reset('Y');
-    await expect(singleAxisTab.getByText('NORMAL', { exact: true })).toBeVisible();
-    await common.deleteAllTasks();
+        const singleAxisTab = page.getByRole('tabpanel', { name: 'Single Axis Control' });
+        await expect(singleAxisTab.getByText('ALARM', { exact: true })).toBeVisible();
+
+        await singleAxisControl.reset('Y');
+        await expect(singleAxisTab.getByText('NORMAL', { exact: true })).toBeVisible();
+    
+    } finally {
+        // 실패해도 설치한 캐리어/Task 와 발생시킨 알람을 정리하여 후속 테스트 오염 방지
+        await common.deleteAllTasks();
+        await common.alarmAllClear();
+    }
 });

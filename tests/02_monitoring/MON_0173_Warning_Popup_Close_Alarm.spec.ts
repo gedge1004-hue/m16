@@ -44,7 +44,7 @@ test('MON_0173 Warning Popup - Close Other Alarm', async ({ page }, testInfo) =>
             await common.popupClose();
         }
 
-        const taskRows = page.getByRole('table').last().locator('.el-table-v2__row.task-info-table__row');
+        const taskRows = common.taskListTable().locator('.el-table-v2__row.task-info-table__row');
         await expect(taskRows).toHaveCount(targetZoneIds.length);
         const sourceZones = await taskRows.evaluateAll(rows =>
             rows.map(row => row.querySelectorAll('.el-table-v2__cell-text').item(3)?.textContent?.trim()),

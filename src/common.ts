@@ -37,79 +37,82 @@ export class Common {
         await this.page.locator('.el-dropdown-menu__item').filter({ has: this.page.locator('.language-label', { hasText: targetLabel }) }).click();
     }
 
-    async deleteAllTasks() {
-        await this.popupClose(); // 팝업이 떠 있다면 닫기
-        await this.page.mouse.click(160, 340, { button: 'left' }); // 좌표 클릭으로 어떤 팝업이 떠 있으면 닫기
-        
-        // 데이터 행 셀렉터 정의
-        const rowLocator = this.page.locator('.el-table-v2__row.task-info-table__row');
-        
-        // 1. 첫 번째 행이 화면에 로드될 때까지 최대 2초 대기 (실패해도 에러로 멈추지 않도록 catch 처리)
-        await rowLocator.first().waitFor({ state: 'visible', timeout: 2000 }).catch(() => {
-            console.log('⏱️ 2초 동안 데이터 행이 로드되지 않았습니다.');
+    /**
+     * 하단 Task List 테이블
+     * - 상단 Transfer Control 테이블과 헤더/row 클래스가 동일하고,
+     *   행이 있을 때는 고정열("No") 전용 테이블이 추가 렌더링되므로 getByRole('table').last() 는 데이터에 따라 대상이 바뀐다.
+     * - 'Task ID' 헤더를 가진 메인 테이블 중 마지막 것이 Task List.
+     */
+    taskListTable(): Locator {
+        return this.page.getByRole('table')
+            .filter({ has: this.page.getByRole('columnheader', { name: 'Task ID', exact: true }) })
+            .last();
+    }
+
+    taskListRows(): Locator {
+        return this.taskListTable().locator('.el-table-v2__row.task-info-table__row');
+    }
+
+    /** Task List 의 특정 Task 행 (Task ID 셀 일치) */
+    taskListRow(taskId: string): Locator {
+        return this.taskListRows().filter({
+            has: this.page.locator(`.el-table-v2__cell-text[title="${taskId}"]`),
         });
+    }
 
-        // 2. 실제로 행이 1개 이상 존재하는지 개수 확인
-        const rowCount = await rowLocator.count();
+    /**
+     * Task List 의 모든 Task 를 상태에 맞게 Pause/Abort 하여 제거한다.
+     * - TRANSFERRING 은 Pause 후 Abort, 그 외 상태는 바로 Abort
+     * - Abort 후 COMPLETE 상태로 10초 이상 남아 있다가 사라지므로 Task ID 기준으로 제거를 확인
+     * - 모든 대기에 timeout 을 두어, finally 정리 단계가 테스트 timeout 까지 멈추지 않도록 한다.
+     */
+    async deleteAllTasks() {
+        await this.popupClose();
+        await this.page.keyboard.press('Escape');
 
-        if (rowCount === 0) {
-            console.log('⚠️ 데이터 행이 화면에 나타나지 않아 삭제 작업을 건너뜁니다.');
-            return;
-        }
+        const rows = this.taskListRows();
+        const commandPicker = this.page.locator('.el-dialog').filter({ hasText: /Task \d+ Command Picker/ });
 
-        console.log(`📊 현재 화면에 로드된 행의 개수: ${rowCount}개`);
+        // Task 목록은 WebSocket 으로 늦게 도착할 수 있으므로 잠시 대기 (없으면 그대로 진행)
+        await rows.first().waitFor({ state: 'visible', timeout: 2000 }).catch(() => {});
 
-        // evaluateAll을 사용하여 각 행의 'rowkey' 속성 값을 배열로 추출
-        const rowKeys = await rowLocator.evaluateAll(elements => 
-            Array.from(new Set(elements
-                .map(el => el.getAttribute('rowkey'))
-                .filter((key): key is string => key !== null && key.trim() !== '')))
-        );
+        // Pause 직후 보낸 Abort 가 간헐적으로 무시되는 현상이 있어, 제거되지 않으면 다음 반복에서 Abort 를 재전송한다.
+        for (let attempt = 0; attempt < 8 && await rows.count() > 0; attempt++) {
+            const cells = rows.first().locator('.el-table-v2__cell-text');
+            const taskId = (await cells.nth(0).innerText()).trim();
+            const state = (await cells.nth(6).innerText()).trim();
+            const taskRow = this.taskListRow(taskId);
+            const taskState = taskRow.locator('.el-table-v2__cell-text').nth(6);
+            console.log(`🧹 Task ${taskId} (${state}) 정리`);
 
-        console.log('가져온 모든 rowkey 목록:', rowKeys);
-
-        // 가져온 rowkey들을 순차적으로 반복하며 셀 더블 클릭 및 삭제 진행
-        for (const rowKey of rowKeys) {
-            
-            // ✨ 핵심 수정: 중복 렌더링에 대비해 무조건 첫 번째 매칭 요소를 바라보도록 .first() 추가
-            const targetCell = this.page.locator(`.el-table-v2__cell-text[title="${rowKey}"]`).first();
-
-            // 화면에 셀이 표시되는지 안전하게 확인
-            const isVisible = await targetCell.isVisible({ timeout: 2000 }).catch(() => false);
-            
-            if (isVisible) {
-                console.log(`🔄 대상 ID [${rowKey}] 셀을 더블 클릭합니다. (Pause 단계)`);
-                
-                // [Pause 단계] 첫 번째 더블 클릭
-                await targetCell.dblclick();
-
-                // Pause 버튼 대기 후 클릭
-                const pauseButton = this.page.getByRole('button', { name: 'Pause', exact: true });
-                await pauseButton.waitFor({ state: 'visible', timeout: 2000 });
-                await pauseButton.click();
-                
-                // 상태 반영 및 모달 애니메이션 처리를 위해 잠시 대기
-                await this.page.waitForTimeout(1000);
-                
-                // [Abort 단계] 두 번째 더블 클릭 (.first()가 적용되어 있어 에러가 나지 않습니다)
-                console.log(`🔄 대상 ID [${rowKey}] 셀을 다시 더블 클릭합니다. (Abort 단계)`);
-                await targetCell.dblclick();
-
-                // Abort 버튼 대기 후 클릭
-                const abortButton = this.page.getByRole('button', { name: 'Abort', exact: true });
-                await abortButton.waitFor({ state: 'visible', timeout: 2000 });
-                await abortButton.click();
-                
-                console.log(`✅ ID [${rowKey}] 항목의 연관 작업 완료`);
-
-                // 데이터가 지워지고 가상 스크롤이 재정렬될 수 있도록 유예 시간 부여
-                await this.page.waitForTimeout(10000);
-            } else {
-                console.log(`⏩ ID [${rowKey}] 항목이 이미 화면에 없어 건너뜁니다.`);
+            if (state !== 'COMPLETE') {
+                if (state === 'TRANSFERRING') {
+                    await this.openCommandPicker(taskRow, commandPicker);
+                    await commandPicker.getByRole('button', { name: 'Pause', exact: true }).click();
+                    await expect(commandPicker).toBeHidden();
+                    await expect(taskState).toHaveText(/PAUSED|COMPLETE/, { timeout: 30000 });
+                }
+                if ((await taskState.innerText().catch(() => 'COMPLETE')).trim() !== 'COMPLETE') {
+                    await this.openCommandPicker(taskRow, commandPicker);
+                    await commandPicker.getByRole('button', { name: 'Abort', exact: true }).click();
+                    await expect(commandPicker).toBeHidden();
+                }
+            }
+            const removed = await expect(taskRow).toHaveCount(0, { timeout: 25000 }).then(() => true, () => false);
+            if (!removed) {
+                console.warn(`⚠️ Task ${taskId} 가 Abort 후 25초 내 제거되지 않아 재시도합니다.`);
             }
         }
-        
-        console.log('🎉 수집된 모든 ID 항목의 처리가 완료되었습니다.');
+        await expect(rows, 'Task List 정리 후 남은 Task 가 없어야 함').toHaveCount(0);
+    }
+
+    private async openCommandPicker(taskRow: Locator, commandPicker: Locator) {
+        await expect(async () => {
+            if (!(await commandPicker.isVisible())) {
+                await taskRow.dblclick({ timeout: 3000 });
+            }
+            await expect(commandPicker).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 15000 });
     }
 
     async expectEventLog(expected: RegExp) {
@@ -231,15 +234,20 @@ export class Common {
 
     async alarmAllClear() {
         // Alarm 탭 선택
-        await this.page.getByRole('tab', { name: 'Alarm' }).click();
+        await this.page.getByRole('tab', { name: 'Alarm', exact: true }).click();
 
-        // Alarm 탭 패널 및 내부 요소 로케이터 정의
-        const alarmPane = this.page.locator('#pane-1');
+        // Alarm 탭 패널 로케이터
+        // - GUI 결함: 두 탭 그룹이 같은 id(tab-1/pane-1)를 중복 사용 → Alarm 패널의 접근성 이름이 'Single Axis Control' 로 계산됨
+        //   따라서 getByRole('tabpanel', { name: 'Alarm' }) 도, '#pane-1' 도 신뢰할 수 없음
+        // - 'Alarm' 탭을 가진 탭 그룹 안에서 현재 보이는 패널을 사용
+        const alarmTabs = this.page.locator('.el-tabs').filter({ has: this.page.getByRole('tab', { name: 'Alarm', exact: true }) });
+        const alarmPane = alarmTabs.locator('[role="tabpanel"]:not([aria-hidden="true"])');
         const alarmRows = alarmPane.locator('.el-table__body tbody tr.el-table__row');
         const allClearBtn = alarmPane.getByRole('button', { name: 'All Clear' });
 
-        // 테이블 데이터가 로드될 시간 확보 (네트워크 요청이 있다면 waitForLoadState 등 활용)
-        await this.page.waitForTimeout(500); // 필요에 따라 API 응답 대기로 대체 권장
+        // 테이블(행 또는 빈 상태 문구)이 렌더링될 때까지 대기한 뒤 판단
+        await expect(alarmPane.locator('.el-table__body tbody tr.el-table__row, .el-table__empty-text').first())
+            .toBeVisible({ timeout: 5000 }).catch(() => {});
 
         // Alarm 데이터 행이 1개 이상 존재하면 All Clear 버튼 클릭
         if ((await alarmRows.count()) > 0) {

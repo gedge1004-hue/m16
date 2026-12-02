@@ -16,11 +16,11 @@ test('MON_0151 Event Log - Carrier Abort', async ({ page }) => {
     await menuPage.navigateTo('monitoring');
     await common.deleteAllTasks();
     
-    await mapView.installCarrier(520, 340);
-    await page.mouse.click(520, 340, { button: 'left' });
+    await mapView.installCarrierInZone('2012011');
+    await mapView.clickZone('2012011');
 
     const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
-    const taskListRows = page.getByRole('table').last().locator('.el-table-v2__row.task-info-table__row');
+    const taskListRows = common.taskListTable().locator('.el-table-v2__row.task-info-table__row');
     const taskRow = taskRows.first();
     await expect(taskRow.locator('.el-table-v2__cell-text').nth(6)).toHaveText('READY');
 

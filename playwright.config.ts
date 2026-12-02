@@ -12,7 +12,9 @@ function getTimestamp() {
     return `${year}-${month}-${day}_${hours}-${minutes}`;
 }
 
-const runTimestamp = getTimestamp();
+// 워커 프로세스는 config 를 다시 로드하므로(실패 후 워커 재시작 포함) 타임스탬프를 환경변수로 고정해
+// 한 번의 실행 결과물이 하나의 폴더에 모이도록 한다.
+const runTimestamp = process.env.PW_RUN_TIMESTAMP ?? (process.env.PW_RUN_TIMESTAMP = getTimestamp());
 
 export default defineConfig({
   tsconfig: './tsconfig.json',
@@ -47,7 +49,10 @@ export default defineConfig({
   workers: 1,
   // Reporter to use. See https://playwright.dev/docs/test-reporters
   // 스크린샷 및 테스트 결과가 저장될 디렉토리
-  outputDir: `./test-results/${runTimestamp}/%t`, 
+  // ('%t' 는 Playwright 토큰이 아니어서 '%t' 라는 폴더가 그대로 생성되던 문제 제거)
+  outputDir: `./test-results/${runTimestamp}`,
+  // codegen 녹화 잔여 파일(단언 없음, 좌표 클릭) — 정규 Suite 에서 제외
+  testIgnore: ['**/test-1.spec.ts'],
   reporter: [
     ['html', {
       // 젠킨스(CI) 환경이면 'playwright-report'로 고정, 아니면 타임스탬프 사용

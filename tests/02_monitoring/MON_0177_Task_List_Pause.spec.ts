@@ -17,7 +17,7 @@ test('MON_0177 Task List - Pause Transfer', async ({ page }) => {
     await loginPage.login('tester', 'tester');
     await menuPage.navigateTo('monitoring');
 
-    const taskList = page.getByRole('table').last();
+    const taskList = common.taskListTable();
     const taskRows = taskList.locator('.el-table-v2__row.task-info-table__row');
     const commandPicker = page.locator('.el-dialog').filter({ hasText: /Task \d+ Command Picker/ });
 
@@ -32,15 +32,15 @@ test('MON_0177 Task List - Pause Transfer', async ({ page }) => {
     }
 
     try {
-        await mapView.installCarrier(520, 340);
-        await page.mouse.click(520, 340, { button: 'left' });
+        await mapView.installCarrierInZone('2012011');
+        await mapView.clickZone('2012011');
 
         await expect(taskRows).toHaveCount(1);
         const taskRow = taskRows.first();
         const taskState = taskRow.locator('.el-table-v2__cell-text').nth(6);
         await expect(taskState).toHaveText('READY');
 
-        await mapView.addJunction(967, 385);
+        await mapView.addJunctionInZone('2012016');
         await transferControl.changeDestination('Y');
         await expect(taskState).toHaveText('TRANSFERRING');
 

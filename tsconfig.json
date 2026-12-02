@@ -22,7 +22,13 @@
             "@mapView": ["./src/pages/mapView.ts"],
             "@transferControl": ["./src/pages/transferControl.ts"],
             "@singleAxisControl": ["./src/pages/singleAxisControl.ts"],
-            "@sensorTestUtils": ["./src/pages/sensorTestUtils.ts"]
+            "@sensorTestUtils": ["./src/pages/sensorTestUtils.ts"],
+            "@wsSpy": ["./src/pages/wsSpy.ts"],
+            "@history": ["./src/pages/history.ts"],
+            "@statistic": ["./src/pages/statistic.ts"],
+            "@userManagement": ["./src/pages/userManagement.ts"],
+            "@setup": ["./src/pages/setup.ts"],
+            "@imageCompare": ["./src/pages/imageCompare.ts"]
         }
     },
     // TypeScript가 테스트 파일과 설정 파일을 포함하도록 지정

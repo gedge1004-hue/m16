@@ -19,23 +19,7 @@ test('MON_0026 Equipment model value change', async ({ page }) => {
     await loginPage.login('tester', 'tester');
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
-    // Equipment 각 값 원복을 위한 미리 가져오기
-    const equipValueLocator = page.locator('.value-box');
-    const defaultModelValue = await equipValueLocator.first().textContent();
-
-    // Equipment model 값 변경
-    await equipment.equipState('model', 'test_model', 'ok');
-    const changedModelValue = page.locator('.value-box').first();
-    await page.waitForTimeout(1000); // 값 변경 후 잠시 대기
-    // 변경된 model 값 확인
-    expect(await changedModelValue.textContent()).toBe('test_model');
-
-    // default 값으로 복원
-    await equipment.equipState('model', defaultModelValue ?? 'T302', 'ok');
-    // 복원된 model 값 확인
-    const restoredModelValue = page.locator('.value-box').first();    
-    expect(await restoredModelValue.textContent()).toBe(defaultModelValue);
-
-    await common.deleteAllTasks();
-
+    // 값 변경 → 검증 → (성공/실패 무관) 원래 값 복원
+    // 기존: 고정 대기 후 1회 textContent 비교 + 순서 의존 로케이터(.value-box nth) + 실패 시 복원 누락
+    await equipment.changeAndRestore('model', 'test_model');
 });

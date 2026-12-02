@@ -25,11 +25,9 @@ test('MON_0046 Map View - FOUP 미선택', async ({ page }) => {
     await mapView.miniMapOnOff('N');
 
     try {
-        await mapView.installCarrier(520, 340);
+        await mapView.installCarrierInZone('2012011');
 
-        await mapView.searchZone('2012011');
-        
-        await page.mouse.click(200, 340, { button: 'left' });
+        await mapView.clickZone('2012011');
         
         const mapCanvas = page.locator('canvas').first();
         const mapBox = await mapCanvas.boundingBox();

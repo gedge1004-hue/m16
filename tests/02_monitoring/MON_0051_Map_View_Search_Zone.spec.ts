@@ -29,7 +29,8 @@ test('MON_0051 Map View - Search Zone', async ({ page }) => {
     await searchInput.click();
     await searchInput.fill('2022029');
 
-    const searchButton = page.locator('.el-button.is-circle').click();
+    // 누락된 await 보완 (클릭 실패가 무시되던 문제)
+    await page.locator('.el-button.is-circle').click();
 
     await page.waitForTimeout(2000);
     

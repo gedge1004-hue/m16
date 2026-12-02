@@ -10,6 +10,69 @@ export class MapView {
         this.page = page;
     }
 
+    private async mapCenter() {
+        const mapCanvas = this.page.locator('.canvas-wrapper canvas').first();
+        await mapCanvas.waitFor({ state: 'visible' });
+
+        const box = await mapCanvas.boundingBox();
+        if (!box) {
+            throw new Error('Map canvas is not available');
+        }
+
+        return {
+            x: Math.round(box.x + box.width / 2),
+            y: Math.round(box.y + box.height / 2),
+        };
+    }
+
+    async clickZone(zoneID: string, button: 'left' | 'right' = 'left') {
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+        await this.page.mouse.click(center.x, center.y, { button });
+    }
+
+    async doubleClickZone(zoneID: string) {
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+        await this.page.mouse.dblclick(center.x, center.y);
+    }
+
+    async hoverZone(zoneID: string) {
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+        await this.page.mouse.move(center.x, center.y);
+    }
+
+    async installCarrierInZone(zoneID: string, ensureMiniMapClosed = true) {
+        if (ensureMiniMapClosed) {
+            await this.miniMapOnOff('N');
+        }
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+        await this.installCarrier(center.x, center.y, false);
+    }
+
+    async addJunctionInZone(zoneID: string, ensureMiniMapClosed = true): Promise<string> {
+        if (ensureMiniMapClosed) {
+            await this.miniMapOnOff('N');
+        }
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+        return this.addJunction(center.x, center.y, false);
+    }
+
+    async setDestinationInZone(zoneID: string): Promise<string> {
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+        return this.setDestination(center.x, center.y);
+    }
+
     /**
      * 지도 미니맵의 개폐 상태를 판단하여 조건부로 켜거나 끄는 메서드
      * @param yn "Y" (미니맵 켜기 원함) 또는 "N" (미니맵 끄기 원함)
@@ -197,7 +260,13 @@ export class MapView {
         console.log(`✅ Junction 등록 및 재확인 완료 (생성된 ID: ${junctionId})`);
         
         // 다른 곳을 클릭하여 테스트 진행에 방해 안 되게 재확인 팝업을 닫아줌
-        await this.page.mouse.click(10, 10); 
+        const mapBox = await mapCanvas.boundingBox();
+        if (!mapBox) {
+            throw new Error('Map canvas is not available');
+        }
+        await this.page.mouse.click(Math.round(mapBox.x + 10), Math.round(mapBox.y + 10));
+        await this.page.keyboard.press('Escape');
+        await expect(popoverBox).toBeHidden({ timeout: 3000 });
         
         return junctionId;
     }
@@ -232,7 +301,8 @@ export class MapView {
         
         // 화면에 정상 노출되는지 검증
         await expect(destinationItem).toBeVisible({ timeout: 3000 });
-        await expect(destinationItem).toContainText(/Set Destination/);
+        // 기존 /Set Destination/ 검증은 메뉴 라벨 자체와 항상 일치하는 무의미한 단언이었음 → 설정된 Zone ID 가 표시되는지 확인
+        await expect(destinationItem).toContainText(/Set Destination:\s*\d+/);
 
         // 후속 테스트(예: 삭제 등)나 로그 확인을 위해 생성된 ID 번호를 추출하여 리턴
         const fullText = await destinationItem.innerText();
@@ -242,23 +312,29 @@ export class MapView {
         console.log(`✅ Destination 설정 및 재확인 완료 (생성된 ID: ${destinationId})`);
         
         // 다른 곳을 클릭하여 테스트 진행에 방해 안 되게 재확인 팝업을 닫아줌
-        await this.page.mouse.click(10, 10); 
+        const mapBox = await mapCanvas.boundingBox();
+        if (!mapBox) {
+            throw new Error('Map canvas is not available');
+        }
+        await this.page.mouse.click(Math.round(mapBox.x + 10), Math.round(mapBox.y + 10));
+        await this.page.keyboard.press('Escape');
+        await expect(popoverBox).toBeHidden({ timeout: 3000 });
         
         return destinationId;
     }
 
-    async clear() {
-        const x = 520;
-        const y = 340;
-
+    async clear(zoneID: string) {
         // Canvas 요소 지정 및 대기
         const mapCanvas = this.page.locator('.canvas-wrapper canvas');
         await mapCanvas.waitFor({ state: 'visible' });
 
         await this.miniMapOnOff('N');
-        
+        await this.searchZone(zoneID);
+        await this.page.waitForTimeout(1000);
+        const center = await this.mapCenter();
+
         // 최초 우클릭하여 메뉴 열기
-        await this.page.mouse.click(x, y, { button: 'right' });
+        await this.page.mouse.click(center.x, center.y, { button: 'right' });
 
         // 우클릭 후 팝업 박스가 화면에 나타날 때까지 대기
         const popoverBox = this.page.locator('.popover-box');
@@ -271,8 +347,8 @@ export class MapView {
         await popoverBox.waitFor({ state: 'hidden', timeout: 3000 });
         await this.page.waitForTimeout(1000); // 캔버스 그래픽 및 데이터 반영 유예 시간
 
-        // 상태 재확인을 위해 동일한 좌표(520, 340)에 다시 우클릭
-        await this.page.mouse.click(x, y, { button: 'right' });
+        // 상태 재확인을 위해 동일한 Zone 중앙을 다시 우클릭
+        await this.page.mouse.click(center.x, center.y, { button: 'right' });
         await popoverBox.waitFor({ state: 'visible', timeout: 3000 });
 
         // Add Junction 값이 'none'으로 바뀌었는지 확인 (정확히 none이 포함되어 있는지 확인)
@@ -286,7 +362,11 @@ export class MapView {
         console.log('✅ Clear 기능 정상 작동 확인: 두 값 모두 none으로 초기화되었습니다.');
 
         // 검증 완료 후 다음 테스트에 방해되지 않도록 여백을 클릭해 팝업을 닫아줌
-        await this.page.mouse.click(10, 10);
+        const canvasBox = await mapCanvas.boundingBox();
+        if (!canvasBox) {
+            throw new Error('Map canvas is not available');
+        }
+        await this.page.mouse.click(Math.round(canvasBox.x + 10), Math.round(canvasBox.y + 10));
     }
 
     async searchZone(zoneID: string) {
@@ -297,9 +377,15 @@ export class MapView {
         // 동적 id 대신 type="number" 속성으로 검색 입력창 지정
         const searchInput = this.page.locator('input.el-input__inner[type="number"]').first();
 
-        await searchInput.click();
-        await searchInput.fill(zoneID);
-        await searchInput.press('Enter');
+        // 화면 갱신으로 입력값이 지워진 채 검색되는 경우가 있어(MON_0062 간헐 실패),
+        // 값이 반영된 것을 확인한 뒤 검색 버튼을 누르고 실패 시 재시도한다.
+        await expect(async () => {
+            await searchInput.click();
+            await searchInput.fill(zoneID);
+            await expect(searchInput).toHaveValue(zoneID, { timeout: 1000 });
+            await this.page.locator('.el-button.is-circle').click();
+            await expect(searchInput).toHaveValue(zoneID, { timeout: 1000 });
+        }).toPass({ timeout: 10000 });
     }
 
 }

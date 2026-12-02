@@ -20,20 +20,25 @@ test('MON_0092 Single Axis Control - Reset Releases Reserved Zone', async ({ pag
     await menuPage.navigateTo('monitoring');
     await common.deleteAllTasks();
 
-    await mapView.installCarrier(520, 340);
-    await page.mouse.click(520, 340, { button: 'left' });
-    await page.mouse.click(967, 385, { button: 'left' });
-    await transferControl.forceReserve('Y');
+    try {
+        await mapView.installCarrierInZone('2012011');
+        await mapView.clickZone('2012011');
+        await mapView.clickZone('2012016');
+        await transferControl.forceReserve('Y');
 
-    const reservedTask = page.getByText(/^Reserved Task:/);
-    await expect(reservedTask).not.toHaveText('Reserved Task: None');
+        const reservedTask = page.getByText(/^Reserved Task:/);
+        await expect(reservedTask).not.toHaveText('Reserved Task: None');
 
-    await page.getByRole('tab', { name: 'Single Axis Control', exact: true }).click();
-    await singleAxisControl.selectZone('Zone_2012017 LD');
-    await singleAxisControl.reset('Y');
+        await page.getByRole('tab', { name: 'Single Axis Control', exact: true }).click();
+        await singleAxisControl.selectZone('Zone_2012017 LD');
+        await singleAxisControl.reset('Y');
 
-    await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
-    await expect(reservedTask).toHaveText('Reserved Task: None');
+        await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
+        await expect(reservedTask).toHaveText('Reserved Task: None');
 
-    await common.deleteAllTasks();
+    
+    } finally {
+        // 실패해도 설치한 캐리어/Task 를 정리하여 후속 테스트 오염 방지
+        await common.deleteAllTasks();
+    }
 });

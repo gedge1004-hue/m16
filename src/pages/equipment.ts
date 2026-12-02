@@ -37,8 +37,7 @@ export class Equipment {
             // 아무것도 클릭하지 않고 팝업 유지 상태
         } else {
             // ❌ 실패 처리 후 즉시 함수를 종료하도록 return 추가
-            test.fail(true, `유효하지 않은 stateValue가 입력되었습니다: '${stateValue}'. ('enable' 또는 'disable' 또는 'none' 만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 stateValue가 입력되었습니다: '${stateValue}'. ('enable' 또는 'disable' 또는 'none' 만 가능)`);
         }
         
         if (option == "ok") {
@@ -51,8 +50,7 @@ export class Equipment {
             // 아무것도 클릭하지 않고 팝업 유지
         } else {
             // ❌ 실패 처리 후 즉시 함수를 종료하도록 return 추가
-            test.fail(true, `유효하지 않은 option이 입력되었습니다: '${option}'. ('ok', 'cancel', 'none' 만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 option이 입력되었습니다: '${option}'. ('ok', 'cancel', 'none' 만 가능)`);
         }
     }
 
@@ -85,8 +83,7 @@ export class Equipment {
             await this.page.locator('.el-check-tag', { hasText: 'Online-Remote' }).click();
         } else {
             // ❌ 실패 처리 후 즉시 함수를 종료하도록 return 추가
-            test.fail(true, `유효하지 않은 stateValue가 입력되었습니다: '${stateValue}'. ('none' 또는 'offline' 또는 'onLocal' 또는 'onRemote' 만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 stateValue가 입력되었습니다: '${stateValue}'. ('none' 또는 'offline' 또는 'onLocal' 또는 'onRemote' 만 가능)`);
         }
 
         if (option == "ok") {
@@ -100,8 +97,35 @@ export class Equipment {
             // 아무것도 클릭하지 않고 팝업 유지
         } else {
             // ❌ 실패 처리 후 즉시 함수를 종료하도록 return 추가
-            test.fail(true, `유효하지 않은 option이 입력되었습니다: '${option}'. ('ok', 'cancel', 'none' 만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 option이 입력되었습니다: '${option}'. ('ok', 'cancel', 'none' 만 가능)`);
+        }
+    }
+
+    /**
+     * Equipment 값 표시 박스 (라벨 기준 — .value-box nth(1)/nth(2) 같은 순서 의존 로케이터 대체)
+     */
+    valueBox(equipParam: 'model' | 'name' | 'timeout'): Locator {
+        const labelMap = { model: 'Equipment Model', name: 'Equipment Name', timeout: 'Transfer Timeout' };
+        return this.page.locator('.equipment-value .value-row')
+            .filter({ has: this.page.locator('.value-label', { hasText: labelMap[equipParam] }) })
+            .locator('.value-box');
+    }
+
+    /**
+     * Equipment 값을 변경 후 검증하고, 성공/실패와 관계없이 원래 값으로 복원한다.
+     */
+    async changeAndRestore(equipParam: 'model' | 'name' | 'timeout', newValue: string) {
+        const valueBox = this.valueBox(equipParam);
+        await expect(valueBox).not.toHaveText(/^\s*$/);
+        const defaultValue = (await valueBox.innerText()).trim();
+        try {
+            await this.equipState(equipParam, newValue, 'ok');
+            await expect(valueBox).toHaveText(newValue);
+        } finally {
+            if ((await valueBox.innerText()).trim() !== defaultValue) {
+                await this.equipState(equipParam, defaultValue, 'ok');
+            }
+            await expect.soft(valueBox, `${equipParam} 값이 원래 값(${defaultValue})으로 복원되어야 함`).toHaveText(defaultValue);
         }
     }
 

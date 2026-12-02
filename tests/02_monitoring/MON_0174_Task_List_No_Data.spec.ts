@@ -13,7 +13,7 @@ test('MON_0174 Task List - No Data', async ({ page }) => {
     await loginPage.login('tester', 'tester');
     await menuPage.navigateTo('monitoring');
 
-    const taskList = page.getByRole('table').last();
+    const taskList = common.taskListTable();
     const taskRows = taskList.locator('.el-table-v2__row.task-info-table__row');
     const commandPicker = page.locator('.el-dialog').filter({ hasText: /Task \d+ Command Picker/ });
 

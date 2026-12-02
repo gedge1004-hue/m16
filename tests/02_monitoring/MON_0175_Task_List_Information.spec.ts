@@ -15,7 +15,7 @@ test('MON_0175 Task List - Information', async ({ page }) => {
     await loginPage.login('tester', 'tester');
     await menuPage.navigateTo('monitoring');
 
-    const taskList = page.getByRole('table').last();
+    const taskList = common.taskListTable();
     const taskRows = taskList.locator('.el-table-v2__row.task-info-table__row');
     const commandPicker = page.locator('.el-dialog').filter({ hasText: /Task \d+ Command Picker/ });
 
@@ -30,11 +30,11 @@ test('MON_0175 Task List - Information', async ({ page }) => {
     }
 
     try {
-        await mapView.installCarrier(520, 340);
+        await mapView.installCarrierInZone('2012011');
         await common.popupClose();
-        await mapView.installCarrier(607, 340, false);
+        await mapView.installCarrierInZone('2012012', false);
         await common.popupClose();
-        await mapView.installCarrier(694, 340, false);
+        await mapView.installCarrierInZone('2012013', false);
         await common.popupClose();
 
         const columnNames = (await taskList.getByRole('columnheader').allInnerTexts())

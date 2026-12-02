@@ -15,7 +15,7 @@ test('MON_0176 Task List - Command Picker', async ({ page }) => {
     await loginPage.login('tester', 'tester');
     await menuPage.navigateTo('monitoring');
 
-    const taskList = page.getByRole('table').last();
+    const taskList = common.taskListTable();
     const taskRows = taskList.locator('.el-table-v2__row.task-info-table__row');
     const commandPicker = page.locator('.el-dialog').filter({ hasText: /Task \d+ Command Picker/ });
 
@@ -30,9 +30,9 @@ test('MON_0176 Task List - Command Picker', async ({ page }) => {
     }
 
     try {
-        await mapView.installCarrier(520, 340);
+        await mapView.installCarrierInZone('2012011');
         await common.popupClose();
-        await page.mouse.click(520, 340, { button: 'left' });
+        await mapView.clickZone('2012011');
 
         await expect(taskRows).toHaveCount(1);
         const taskRow = taskRows.first();

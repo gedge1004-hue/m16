@@ -21,11 +21,9 @@ test('MON_0056 Map View - Install Carrier', async ({ page }) => {
     await menuPage.navigateTo('monitoring');
 
     try {
-        await mapView.installCarrier(520, 340);
+        await mapView.installCarrierInZone('2012011');
 
-        await mapView.searchZone('2012011');
-        
-        await page.mouse.click(200, 340, { button: 'left' });
+        await mapView.clickZone('2012011');
         
         const mapCanvas = page.locator('canvas').first();
         const mapBox = await mapCanvas.boundingBox();

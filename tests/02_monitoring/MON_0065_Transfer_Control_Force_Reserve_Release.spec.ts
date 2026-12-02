@@ -6,47 +6,47 @@ import { MapView } from '@mapView';
 import { TransferControl } from '@transferControl';
 
 test('MON_0065 Transfer Control - Force Reserve Release', async ({ page }) => {
+    test.setTimeout(90000);
 
     const common = new Common(page);
     const loginPage = new LoginPage(page);
-    const mapView = new MapView(page);
     const menuPage = new MenuPage(page);
+    const mapView = new MapView(page);
     const transferControl = new TransferControl(page);
-    
-    // await common.initializeMouseTracker();
-    await common.deleteAllTasks();
-    // GUI 진입
+
     await common.goto();
-    // 언어 변경(US)    
     await common.changeLanguage('us');
-    // 로그인 진행
     await loginPage.login('tester', 'tester');
-    // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
-
-    await mapView.installCarrier(520, 340);
-
-    // Carrier 클릭
-    await page.mouse.click(520, 340, { button: 'left' });
-    
-    // 다른 Zone 클릭
-    await page.mouse.click(967, 385, { button: 'left' });
-
-    // Force Reserve 버튼 클릭 후 팝업에서 OK 버튼 클릭
-    await transferControl.forceReserve('Y');
-    
-    const mapCanvas = page.locator('.canvas-wrapper canvas');
-    // 맵뷰에서 force reserve 상태 확인 가능하게 다른 곳 클릭
-    await mapCanvas.click({ position: { x: 50, y: 100 } });
-
-    // 해당 지도 Canvas 영역만 정확하게 스크린샷 촬영
-    await expect(mapCanvas).toHaveScreenshot('map_force_reserve_on.png');
-
-    await page.waitForTimeout(9000); // 1초 대기 (필요에 따라 조정 가능)
-
-    // 해당 지도 Canvas 영역만 정확하게 스크린샷 촬영
-    await expect(mapCanvas).toHaveScreenshot('map_force_reserve_release.png');
-
+    await common.popupClose();
     await common.deleteAllTasks();
-    
+
+    try {
+        await mapView.installCarrierInZone('2012011');
+
+        const taskRow = page.locator('.el-table-v2__row.task-info-table__row').first();
+        await expect(taskRow).toBeVisible();
+        await mapView.clickZone('2012011');
+        const taskId = (await taskRow.locator('.el-table-v2__cell-text').first().innerText()).trim();
+
+        const mapCanvas = page.locator('.canvas-wrapper canvas').first();
+        const mapBox = await mapCanvas.boundingBox();
+        if (!mapBox) throw new Error('Map canvas is not available');
+
+        await mapView.clickZone('2012013');
+
+        await page.getByRole('tab', { name: 'Transfer Control', exact: true }).click();
+        await transferControl.forceReserve('Y');
+
+        const reservedTask = page.getByText(/^Reserved Task:/);
+        await expect(reservedTask).toHaveText(`Reserved Task: ${taskId}`);
+        await mapView.clickZone('2012014');
+        await page.mouse.move(Math.round(mapBox.x + 20), Math.round(mapBox.y + 20));
+        await expect(mapCanvas).toHaveScreenshot('map_force_reserve_on.png');
+
+        await page.waitForTimeout(8000);
+        await expect(mapCanvas).toHaveScreenshot('map_force_reserve_release.png');
+    } finally {
+        await common.deleteAllTasks();
+    }
 });

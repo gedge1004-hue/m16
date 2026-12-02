@@ -22,12 +22,18 @@ test('MON_0030 Service status HIM OFF', async ({ page }) => {
     await menuPage.navigateTo('control');
     // HIM OFF 진행
     await control.controlService('HIM', 'off');
-    // Monitoring 페이지 진입
-    await menuPage.navigateTo('monitoring');
-    // 'ul' 태그 아래에서 'HIM' 글자를 가진 개별 li 버튼 항목만 명확하게 타겟팅
-    const himButtonArea = page.locator('ul').locator('li', { hasText: 'HIM' }).first();
-    // 화면에 나타날 때까지 대기
-    await expect(himButtonArea).toBeVisible({ timeout: 5000 });
-    // HIM 서비스 버튼 영역만 정확하게 잘라내어 이미지 비교
-    await expect(himButtonArea).toHaveScreenshot('him_off_red_area.png', { timeout: 8000 });
+    try {
+        // Monitoring 페이지 진입
+        await menuPage.navigateTo('monitoring');
+        // 'ul' 태그 아래에서 'HIM' 글자를 가진 개별 li 버튼 항목만 명확하게 타겟팅
+        const himButtonArea = page.locator('ul').locator('li', { hasText: 'HIM' }).first();
+        // 화면에 나타날 때까지 대기
+        await expect(himButtonArea).toBeVisible({ timeout: 5000 });
+        // HIM 서비스 버튼 영역만 정확하게 잘라내어 이미지 비교
+        await expect(himButtonArea).toHaveScreenshot('him_off_red_area.png', { timeout: 8000 });
+    } finally {
+        // 테스트 성공/실패와 관계없이 원상복구 (후속 테스트 오염 방지)
+        await menuPage.navigateTo('control');
+        await control.controlService('HIM', 'on');
+    }
 });

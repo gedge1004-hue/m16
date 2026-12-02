@@ -26,7 +26,7 @@ test('MON_0107 Single Axis Control - Sensor 1 On', async ({ page }) => {
     await expect(sensor1).toHaveText(/Sensor 1OFF/);
 
     try {
-        await mapView.installCarrier(520, 340);
+        await mapView.installCarrierInZone('2012011');
         await expect(sensor1).toHaveText(/Sensor 1ON/);
     } finally {
         await common.deleteAllTasks();

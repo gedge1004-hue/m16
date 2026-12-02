@@ -12,6 +12,12 @@ export class LoginPage {
      * 로그인 
      */
     async login(id: string, pw: string) {
+        // GUI 결함 대응: 미인증 로그인 화면에도 알람 Warning 팝업이 표시되어 Login 버튼 클릭을 가로막음 → 먼저 닫는다
+        const warningHeader = this.page.locator('header.el-dialog__header', { hasText: 'Warning' });
+        if (await warningHeader.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) {
+            await warningHeader.locator('button').click();
+            await expect(warningHeader).toBeHidden();
+        }
         // ID 입력
         await this.page.getByPlaceholder('ID').fill(id);
         // Password 입력

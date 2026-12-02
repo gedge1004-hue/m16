@@ -1,5 +1,6 @@
 import { test } from '@playwright/test';
 import {
+    abortAllCarriers,
     abortCarrier,
     expectSensorStatus,
     installCarrierForSensor,
@@ -23,10 +24,7 @@ test('MON_0114 Single Axis Control - All Sensors On', async ({ page }) => {
             await expectSensorStatus(page, sensor, 'ON');
         }
     } finally {
-        const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
-        while (await taskRows.count()) {
-            await abortCarrier(page);
-        }
+        await abortAllCarriers(page);
     }
 
     for (const sensor of sensors) {

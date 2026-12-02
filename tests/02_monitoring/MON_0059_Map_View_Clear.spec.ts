@@ -20,16 +20,21 @@ test('MON_0059 Map View - Clear', async ({ page }) => {
     // Monitoring 페이지 진입
     await menuPage.navigateTo('monitoring');
 
-    await mapView.installCarrier(520, 340);
+    try {
+        await mapView.installCarrierInZone('2012011');
 
-    // // Carrier 클릭
-    await page.mouse.click(520, 340, { button: 'left' });
+        // // Carrier 클릭
+        await mapView.clickZone('2012011');
 
-    await mapView.addJunction(967, 385);
+        await mapView.addJunctionInZone('2012016');
 
-    await mapView.setDestination(967, 385);
+        await mapView.setDestinationInZone('2012016');
 
-    await mapView.clear();
+        await mapView.clear('2012016');
 
-    await common.deleteAllTasks();
+    
+    } finally {
+        // 실패해도 설치한 캐리어/Task 를 정리하여 후속 테스트 오염 방지
+        await common.deleteAllTasks();
+    }
 });

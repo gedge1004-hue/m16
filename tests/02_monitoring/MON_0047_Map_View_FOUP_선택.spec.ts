@@ -25,19 +25,15 @@ test('MON_0047 Map View - FOUP 선택', async ({ page }) => {
     await mapView.miniMapOnOff('N');
 
     try {
-        await mapView.installCarrier(607, 340);
+        await mapView.installCarrierInZone('2012012');
 
-        await mapView.searchZone('2012001');
-        
         // 1. 빈 공간 클릭으로 Search Zone 포커스 해제
-        await page.mouse.click(200, 340, { button: 'left' });
-        await page.waitForTimeout(300);
-        
-        const mapCanvas = page.locator('canvas').first();
+        const mapCanvas = page.locator('.canvas-wrapper canvas').first();
         const mapBox = await mapCanvas.boundingBox();
         if (!mapBox) throw new Error('Map canvas is not available');
+        await page.mouse.click(Math.round(mapBox.x + 20), Math.round(mapBox.y + 20));
+        await page.waitForTimeout(300);
 
-        // 캔버스 정중앙 좌표 계산
         const centerX = Math.round(mapBox.x + mapBox.width / 2);
         const centerY = Math.round(mapBox.y + mapBox.height / 2);
 
@@ -49,8 +45,8 @@ test('MON_0047 Map View - FOUP 선택', async ({ page }) => {
             height: clipSize,
         };
 
-        // 2. 사각형 모서리(centerZoneClip.x)가 아닌 정중앙(centerX, centerY)을 클릭
-        await page.mouse.click(centerX, centerY, { button: 'left' });
+        // 2. 검색한 Zone의 중심을 클릭
+        await mapView.clickZone('2012001');
         await page.waitForTimeout(300);
 
         // 3. 가운데 존 영역만 캡처하여 기준 스냅샷('foup_선택_zone.png')과 픽셀 비교

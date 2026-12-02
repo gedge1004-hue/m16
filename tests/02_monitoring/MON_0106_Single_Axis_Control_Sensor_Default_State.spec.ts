@@ -22,6 +22,6 @@ test('MON_0106 Single Axis Control - Sensor Default State', async ({ page }) => 
     const singleAxisTab = page.getByRole('tabpanel', { name: 'Single Axis Control' });
     for (const sensor of [1, 2, 3]) {
         await expect(singleAxisTab.getByText(`Sensor ${sensor}`, { exact: true }).locator('..'))
-            .toHaveText(new RegExp(`Sensor ${sensor}(ON|OFF)`));
+            .toHaveText(new RegExp(`Sensor ${sensor}OFF`)); // 기본(캐리어 없음) 상태는 OFF — (ON|OFF) 허용은 항상 통과하던 단언
     }
 });

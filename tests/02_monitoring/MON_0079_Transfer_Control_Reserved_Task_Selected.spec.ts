@@ -21,20 +21,25 @@ test('MON_0079 Transfer Control - Reserved Task With Selection', async ({ page }
     
     const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
     await common.deleteAllTasks();
-    await mapView.installCarrier(520, 340);
-    await page.mouse.click(520, 340, { button: 'left' });
+    try {
+        await mapView.installCarrierInZone('2012011');
+        await mapView.clickZone('2012011');
 
-    const taskRow = taskRows.first();
-    await expect(taskRow).toBeVisible();
-    await mapView.addJunction(967, 385);
-    await transferControl.changeDestination('Y');
-    await expect(taskRow.locator('.el-table-v2__cell-text').nth(6)).toHaveText('TRANSFERRING');
+        const taskRow = taskRows.first();
+        await expect(taskRow).toBeVisible();
+        await mapView.addJunctionInZone('2012016');
+        await transferControl.changeDestination('Y');
+        await expect(taskRow.locator('.el-table-v2__cell-text').nth(6)).toHaveText('TRANSFERRING');
 
-    const taskId = (await taskRow.locator('.el-table-v2__cell-text').first().innerText()).trim();
-    await taskRow.click();
+        const taskId = (await taskRow.locator('.el-table-v2__cell-text').first().innerText()).trim();
+        await taskRow.click();
 
-    const reservedTask = page.getByText(/^Reserved Task:/);
-    await expect(reservedTask).toHaveText(`Reserved Task: ${taskId}`);
+        const reservedTask = page.getByText(/^Reserved Task:/);
+        await expect(reservedTask).toHaveText(`Reserved Task: ${taskId}`);
 
-    await common.deleteAllTasks();
+    
+    } finally {
+        // 실패해도 설치한 캐리어/Task 를 정리하여 후속 테스트 오염 방지
+        await common.deleteAllTasks();
+    }
 });

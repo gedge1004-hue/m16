@@ -14,8 +14,7 @@ export class Control {
 
         // [안전장치] on, off 외에 엉뚱한 값이 들어오면 테스트를 즉시 실패 처리
         if (option !== "on" && option !== "off") {
-            test.fail(true, `유효하지 않은 option이 입력되었습니다: '${option}'. ('on' 또는 'off'만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 option이 입력되었습니다: '${option}'. ('on' 또는 'off'만 가능)`);
         }
 
         // 문자열 비교 상태를 동적으로 정의
@@ -62,8 +61,7 @@ export class Control {
     async controlService(serviceName: string, option: string) {
         // 입력값 검증
         if (option !== "on" && option !== "off") {
-            test.fail(true, `유효하지 않은 option이 입력되었습니다: '${option}'. ('on' 또는 'off'만 가능)`);
-            return;
+            throw new Error(`유효하지 않은 option이 입력되었습니다: '${option}'. ('on' 또는 'off'만 가능)`);
         }
 
         const targetStatus = option === "on" ? "true" : "false";
@@ -75,16 +73,13 @@ export class Control {
         // 지정한 서비스명(예: 'DCM')을 가진 행(Row) 조준
         const targetRow = serviceTable.locator('tr.el-table__row', { hasText: serviceName });
         
-        // 행이 존재하는지 확인
-        const isRowVisible = await targetRow.isVisible();
-        if (!isRowVisible) {
-            test.fail(true, `테이블에서 서비스명 '${serviceName}'을 찾을 수 없습니다.`);
-            return;
-        }
+        // 행이 렌더링될 때까지 대기 (isVisible() 은 대기하지 않아 렌더링 전이면 오판)
+        await expect(targetRow, `테이블에서 서비스명 '${serviceName}'을 찾을 수 없습니다.`).toBeVisible({ timeout: 5000 });
 
         // 해당 행 내부에 스위치 엘리먼트가 존재하는지 확인 (CUS처럼 '-' 표시가 된 행 방어)
+        // S/W Switch 셀에 'START' 버튼/스위치가 없는 행만 명시적으로 패스한다.
         const switchCore = targetRow.locator('.el-switch__core');
-        const hasSwitch = await switchCore.isVisible();
+        const hasSwitch = await switchCore.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
 
         if (!hasSwitch) {
             console.log(`[안내] '${serviceName}' 서비스는 스위치가 제공되지 않는 항목입니다. (패스)`);

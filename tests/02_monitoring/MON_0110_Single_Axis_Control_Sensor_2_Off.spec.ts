@@ -1,5 +1,6 @@
 import { test } from '@playwright/test';
 import {
+    abortAllCarriers,
     abortCarrier,
     expectSensorStatus,
     installCarrierForSensor,
@@ -16,9 +17,6 @@ test('MON_0110 Single Axis Control - Sensor 2 Off', async ({ page }) => {
         await abortCarrier(page);
         await expectSensorStatus(page, 2, 'OFF');
     } finally {
-        const taskRows = page.locator('.el-table-v2__row.task-info-table__row');
-        while (await taskRows.count()) {
-            await abortCarrier(page);
-        }
+        await abortAllCarriers(page);
     }
 });
